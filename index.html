@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FrameForge — Figma Campaign Automation Plugin</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#070b14;--surf:#111827;--surf2:#1a2236;
+  --border:#1e2d45;--text:#e2e8f0;--muted:#64748b;
+  --blue:#3b82f6;--blueg:rgba(59,130,246,0.2);
+  --green:#10b981;--orange:#f59e0b;--red:#ef4444;--purple:#8b5cf6;
+}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+
+/* HEADER */
+header{display:flex;align-items:center;gap:14px;padding:13px 24px;background:var(--surf);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.logo{font-size:1.15rem;font-weight:700;letter-spacing:-0.3px;white-space:nowrap}
+.logo-accent{color:var(--blue)}
+.logo-badge{background:var(--blueg);border:1px solid var(--blue);color:var(--blue);padding:2px 10px;border-radius:999px;font-size:0.68rem;font-weight:600;white-space:nowrap}
+.hstats{display:flex;gap:18px;margin-left:auto}
+.hstat{text-align:center}
+.hstat-n{font-size:1.05rem;font-weight:700;color:var(--blue)}
+.hstat-l{font-size:0.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px}
+.status-row{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 7px var(--green);flex-shrink:0}
+.stext{font-size:0.78rem;color:var(--muted)}
+
+/* TABS */
+nav{display:flex;padding:0 24px;background:var(--surf);border-bottom:1px solid var(--border);overflow-x:auto}
+.tab-btn{padding:12px 16px;background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);font-size:0.83rem;cursor:pointer;white-space:nowrap;transition:all 0.2s}
+.tab-btn:hover:not(.active){color:var(--text)}
+.tab-btn.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* PANELS */
+main{flex:1;padding:22px 24px;overflow-y:auto}
+.panel{display:none;animation:fadeUp 0.25s ease}
+.panel.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+
+/* PANEL HEADER */
+.phdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:12px;flex-wrap:wrap}
+.ptitle{font-size:0.98rem;font-weight:600}
+.psub{font-size:0.76rem;color:var(--muted);margin-top:3px}
+.run-btn{background:var(--blue);color:#fff;border:none;padding:8px 18px;border-radius:6px;font-size:0.82rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:opacity 0.2s;flex-shrink:0}
+.run-btn:hover{opacity:0.85}
+.run-btn:disabled{opacity:0.38;cursor:not-allowed}
+
+/* TWO COL */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+
+/* CODE + LOG BOXES */
+.code-box,.log-box{background:var(--surf);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.box-lbl{background:var(--surf2);padding:6px 14px;font-size:0.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--border)}
+.code-inner{padding:13px 14px;font-family:"SF Mono","Fira Code",Consolas,monospace;font-size:0.71rem;line-height:1.75;overflow:auto;max-height:310px}
+.log-inner{padding:13px 14px;font-family:"SF Mono","Fira Code",Consolas,monospace;font-size:0.71rem;line-height:1.8;min-height:310px;max-height:310px;overflow-y:auto}
+.ll{animation:llFade 0.28s ease forwards;opacity:0}
+@keyframes llFade{from{opacity:0;transform:translateX(-3px)}to{opacity:1;transform:translateX(0)}}
+.ll-ok{color:#6ee7b7}
+.ll-warn{color:#fcd34d}
+.ll-err{color:#fca5a5}
+.ll-dim{color:#475569}
+.ll-norm{color:#94a3b8}
+.j-key{color:#93c5fd}
+.j-str{color:#86efac}
+.j-brace{color:#fbbf24}
+
+/* FRAME CARDS */
+.frames-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:4px}
+.fcard{background:var(--surf);border:1px solid var(--border);border-radius:8px;padding:14px;opacity:0;animation:fadeUp 0.35s ease forwards}
+.fcard-icon{font-size:1.6rem;margin-bottom:8px}
+.fcard-name{font-size:0.71rem;font-weight:600;color:var(--text);margin-bottom:5px;line-height:1.4;word-break:break-all}
+.fcard-dims{display:inline-block;font-size:0.66rem;color:var(--blue);background:var(--blueg);padding:2px 7px;border-radius:4px;margin-bottom:6px}
+.fcard-status{font-size:0.68rem}
+.fs-ok{color:var(--green)}
+.fs-warn{color:var(--orange)}
+.fs-err{color:var(--red)}
+
+/* VARIANT GRID */
+.vmeta{display:flex;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+.vmeta-card{background:var(--surf);border:1px solid var(--border);border-radius:8px;padding:12px 20px;text-align:center;min-width:100px}
+.vmeta-n{font-size:1.3rem;font-weight:700;color:var(--blue)}
+.vmeta-l{font-size:0.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-top:2px}
+.vgrid{display:grid;gap:7px}
+.vg-hrow,.vg-row{display:grid;grid-template-columns:155px 1fr 1fr 1fr;gap:7px}
+.vg-hcell{font-size:0.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;padding:6px 12px}
+.vg-cell{background:var(--surf);border:1px solid var(--border);border-radius:6px;padding:10px 12px}
+.vg-fmt{font-size:0.78rem;font-weight:600;color:var(--text)}
+.vg-dims{font-size:0.66rem;color:var(--muted);margin-top:2px}
+.vg-item{font-size:0.73rem;color:var(--text);margin-bottom:4px}
+.vpill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:0.63rem;font-weight:600;margin-top:4px}
+.vp-pend{background:rgba(100,116,139,0.18);color:var(--muted)}
+.vp-gen{background:rgba(59,130,246,0.15);color:var(--blue)}
+.vp-done{background:rgba(16,185,129,0.15);color:var(--green)}
+.vp-wdone{background:rgba(245,158,11,0.15);color:var(--orange)}
+.vc-gen{border-color:var(--blue);animation:bpulse 0.9s ease infinite}
+.vc-done{border-color:var(--green)}
+.vc-wdone{border-color:var(--orange)}
+.vc-pend{opacity:0.42}
+@keyframes bpulse{0%,100%{box-shadow:0 0 0 0 rgba(59,130,246,0)}50%{box-shadow:0 0 0 4px rgba(59,130,246,0.2)}}
+
+/* VALIDATION */
+.val-section{background:var(--surf);border:1px solid var(--border);border-radius:8px;margin-bottom:13px;overflow:hidden}
+.val-shdr{display:flex;align-items:center;gap:10px;padding:11px 16px;background:var(--surf2);border-bottom:1px solid var(--border)}
+.val-aname{font-size:0.8rem;font-weight:600;font-family:"SF Mono","Fira Code",Consolas,monospace}
+.val-count{font-size:0.7rem;color:var(--muted);margin-left:auto}
+.val-row{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--border);font-size:0.76rem;animation:fadeUp 0.3s ease forwards;opacity:0}
+.val-row:last-child{border-bottom:none}
+.val-ico{width:16px;flex-shrink:0;text-align:center}
+.val-field{font-family:"SF Mono","Fira Code",Consolas,monospace;color:#93c5fd;width:155px;flex-shrink:0;font-size:0.7rem}
+.val-msg{color:var(--muted);flex:1;font-size:0.73rem}
+.vbadge{margin-left:auto;padding:2px 8px;border-radius:4px;font-size:0.63rem;font-weight:600;white-space:nowrap}
+.vb-ok{background:rgba(16,185,129,0.13);color:var(--green)}
+.vb-warn{background:rgba(245,158,11,0.13);color:var(--orange)}
+.vb-err{background:rgba(239,68,68,0.13);color:var(--red)}
+
+/* EXPORT */
+.exp-filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.efchip{padding:5px 13px;border:1px solid var(--border);border-radius:99px;background:none;color:var(--muted);font-size:0.76rem;cursor:pointer;transition:all 0.2s}
+.efchip.active,.efchip:hover{border-color:var(--blue);color:var(--blue);background:var(--blueg)}
+.etable{width:100%;border-collapse:collapse;background:var(--surf);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.etable th{background:var(--surf2);padding:9px 14px;text-align:left;font-size:0.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border)}
+.etable td{padding:9px 14px;font-size:0.76rem;border-bottom:1px solid var(--border)}
+.etable tr:last-child td{border-bottom:none}
+.etable tr:hover td{background:var(--surf2)}
+.ename{font-family:"SF Mono","Fira Code",Consolas,monospace;font-size:0.68rem;color:#93c5fd}
+.exp-all-btn{display:block;margin-top:14px;background:var(--green);color:#fff;border:none;padding:10px 24px;border-radius:6px;font-size:0.83rem;font-weight:600;cursor:pointer;transition:opacity 0.2s}
+.exp-all-btn:hover{opacity:0.85}
+
+/* FOOTER */
+footer{padding:11px 24px;text-align:center;font-size:0.68rem;color:var(--muted);border-top:1px solid var(--border)}
+
+@media(max-width:800px){
+  .two-col{grid-template-columns:1fr}
+  .frames-row{grid-template-columns:1fr 1fr}
+  .hstats{display:none}
+  .vg-hrow,.vg-row{grid-template-columns:110px 1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">&#127919; <span class="logo-accent">Frame</span>Forge</div>
+  <span class="logo-badge">Figma Plugin</span>
+  <div class="hstats">
+    <div class="hstat"><div class="hstat-n">4</div><div class="hstat-l">Templates</div></div>
+    <div class="hstat"><div class="hstat-n">3</div><div class="hstat-l">Storylines</div></div>
+    <div class="hstat"><div class="hstat-n">12</div><div class="hstat-l">Frames</div></div>
+    <div class="hstat"><div class="hstat-n">2</div><div class="hstat-l">Warnings</div></div>
+  </div>
+  <div class="status-row"><div class="sdot"></div><span class="stext">Connected to Figma</span></div>
+</header>
+
+<nav>
+  <button class="tab-btn active" onclick="showTab('pipeline',this)">&#9889; Pipeline Runner</button>
+  <button class="tab-btn" onclick="showTab('variants',this)">&#127912; Variant Grid</button>
+  <button class="tab-btn" onclick="showTab('validation',this)">&#128269; Validation Log</button>
+  <button class="tab-btn" onclick="showTab('export',this)">&#128230; Export Queue</button>
+</nav>
+
+<main>
+
+<!-- TAB 1: PIPELINE RUNNER -->
+<div id="tab-pipeline" class="panel active">
+  <div class="phdr">
+    <div>
+      <div class="ptitle">JSON &#8594; Figma Frames</div>
+      <div class="psub">Ingest structured JSON and populate all templates in one run &#8212; text layers, image fills, component overrides</div>
+    </div>
+    <button class="run-btn" id="runBtn" onclick="runPipeline()">&#9654; Run Pipeline</button>
+  </div>
+  <div class="two-col">
+    <div class="code-box">
+      <div class="box-lbl">JSON Payload</div>
+      <div class="code-inner"><span class="j-brace">{</span>
+  <span class="j-key">"campaign"</span>: <span class="j-str">"Summer Sale 2026"</span>,
+  <span class="j-key">"storyline"</span>: <span class="j-str">"discount_urgency"</span>,
+  <span class="j-key">"assets"</span>: <span class="j-brace">{</span>
+    <span class="j-key">"linkedin_single_image"</span>: <span class="j-brace">{</span>
+      <span class="j-key">"headline"</span>: <span class="j-str">"Cut 40% Off Enterprise Plans"</span>,
+      <span class="j-key">"body_copy"</span>: <span class="j-str">"Limited Q2 offer. Upgrade before June 30."</span>,
+      <span class="j-key">"cta_text"</span>: <span class="j-str">"Get Started"</span>,
+      <span class="j-key">"hero_image"</span>: <span class="j-str">"summer_hero_1200x628.jpg"</span>
+    <span class="j-brace">}</span>,
+    <span class="j-key">"google_rsa"</span>: <span class="j-brace">{</span>
+      <span class="j-key">"headline_1"</span>: <span class="j-str">"Save 40% on All Enterprise Plans"</span>,
+      <span class="j-key">"headline_2"</span>: <span class="j-str">"Top-Rated B2B Platform"</span>,
+      <span class="j-key">"headline_3"</span>: <span class="j-str">"No Contracts. Cancel Anytime."</span>,
+      <span class="j-key">"description_1"</span>: <span class="j-str">"Trusted by 10,000+ marketing teams."</span>
+    <span class="j-brace">}</span>,
+    <span class="j-key">"display_300x250"</span>: <span class="j-brace">{</span>
+      <span class="j-key">"headline"</span>: <span class="j-str">"40% Off"</span>,
+      <span class="j-key">"sub_headline"</span>: <span class="j-str">"Enterprise Plans"</span>,
+      <span class="j-key">"cta_text"</span>: <span class="j-str">"Claim Offer"</span>,
+      <span class="j-key">"hero_image"</span>: <span class="j-str">"summer_display_300.jpg"</span>
+    <span class="j-brace">}</span>,
+    <span class="j-key">"landing_page_hero"</span>: <span class="j-brace">{</span>
+      <span class="j-key">"headline"</span>: <span class="j-str">"The Platform Behind Your Campaign"</span>,
+      <span class="j-key">"cta_primary"</span>: <span class="j-str">"Start Free Trial"</span>,
+      <span class="j-key">"background_image"</span>: <span class="j-str">"hero_2560x1440.jpg"</span>
+    <span class="j-brace">}</span>
+  <span class="j-brace">}</span>
+<span class="j-brace">}</span></div>
+    </div>
+    <div class="log-box">
+      <div class="box-lbl">Execution Log</div>
+      <div class="log-inner" id="logOutput"><span class="ll-dim">// Click &#9654; Run Pipeline to begin mapping...</span></div>
+    </div>
+  </div>
+  <div id="framesRow" class="frames-row" style="display:none"></div>
+</div>
+
+<!-- TAB 2: VARIANT GRID -->
+<div id="tab-variants" class="panel">
+  <div class="phdr">
+    <div>
+      <div class="ptitle">Variant Generator</div>
+      <div class="psub">All storyline &times; format combinations generated in a single run &#8212; clone templates, populate fields, name frames</div>
+    </div>
+    <button class="run-btn" id="varBtn" onclick="generateVariants()">&#9889; Generate All</button>
+  </div>
+  <div class="vmeta">
+    <div class="vmeta-card"><div class="vmeta-n">3</div><div class="vmeta-l">Storylines</div></div>
+    <div class="vmeta-card"><div class="vmeta-n">4</div><div class="vmeta-l">Formats</div></div>
+    <div class="vmeta-card"><div class="vmeta-n" id="vDone">0</div><div class="vmeta-l">Generated</div></div>
+    <div class="vmeta-card"><div class="vmeta-n" id="vWarn">0</div><div class="vmeta-l">Warnings</div></div>
+  </div>
+  <div class="vgrid">
+    <div class="vg-hrow">
+      <div class="vg-hcell">Format</div>
+      <div class="vg-hcell">Discount Urgency</div>
+      <div class="vg-hcell">Social Proof</div>
+      <div class="vg-hcell">Feature Focus</div>
+    </div>
+    <div class="vg-row">
+      <div class="vg-cell"><div class="vg-fmt">LinkedIn Single</div><div class="vg-dims">1200 &times; 628</div></div>
+      <div class="vg-cell vc-pend" id="vc-0"><div class="vg-item">LinkedIn_Discount</div><div><span class="vpill vp-pend" id="vp-0">Pending</span></div></div>
+      <div class="vg-cell vc-pend" id="vc-1"><div class="vg-item">LinkedIn_SocialProof</div><div><span class="vpill vp-pend" id="vp-1">Pending</span></div></div>
+      <div class="vg-cell vc-pend" id="vc-2"><div class="vg-item">LinkedIn_Feature</div><div><span class="vpill vp-pend" id="vp-2">Pending</span></div></div>
+    </div>
+    <div class="vg-row">
+      <div class="vg-cell"><div class="vg-fmt">Google RSA</div><div class="vg-dims">Responsive</div></div>
+      <div class="vg-cell vc-pend" id="vc-3"><div class="vg-item">RSA_Discount</div><div><span class="vpill vp-pend" id="vp-3">Pending</span></div></div>
+      <div class="vg-cell vc-pend" id="vc-4"><div class="vg-item">RSA_SocialProof</div><div><span class="vpill vp-pend" id="vp-4">Pending</span></div></div>
+      <div class="vg-cell vc-pend" id="vc-5"><div class="vg-item">RSA_Feature</div><div><span class="vpill vp-pend" id="vp-5">Pending</span></div></div>
+    </div>
+    <div class="vg-row">
+      <div class="vg-cell"><div class="vg-fmt">Display 300&times;250</div><div class="vg-dims">300 &times; 250</div></div>
+      <div class="vg-cell vc-pend" id="vc-6"><div class="vg-item">Display300_Discount</div><div><span class="vpill vp-pend" id="vp-6">Pending</span></div></div>
+      <div class="vg-cell vc-pend" id="vc-7"><div class="vg-item">Display300_SocialProof</div><div><span class="vpill vp-pend" id="vp-7">Pending</span></div></div>
+      <div class="vg-cell vc-pend" id="vc-8"><div class="vg-item">Display300_Feature</div><div><span class="vpill vp-pend" id="vp-8">Pending</span></div></div>
+    </div>
+    <div class="vg-row">
+      <div class="vg-cell"><div class="vg-fmt">Landing Page Hero</div><div class="vg-dims">1440 &times; 900</div></div>
+      <div class="vg-cell vc-pend" id="vc-9"><div class="vg-item">Hero_Discount</div><div><span class="vpill vp-pend" id="vp-9">Pending</span></div></div>
+      <div class="vg-cell vc-pend" id="vc-10"><div class="vg-item">Hero_SocialProof</div><div><span class="vpill vp-pend" id="vp-10">Pending</span></div></div>
+      <div class="vg-cell vc-pend" id="vc-11"><div class="vg-item">Hero_Feature</div><div><span class="vpill vp-pend" id="vp-11">Pending</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: VALIDATION LOG -->
+<div id="tab-validation" class="panel">
+  <div class="phdr">
+    <div>
+      <div class="ptitle">Validation &amp; QA Log</div>
+      <div class="psub">Character overflow, missing assets, and dimension mismatches surfaced before export &#8212; fast QA, no surprises</div>
+    </div>
+    <span style="font-size:0.75rem;color:var(--muted)">Last scan: 2s ago &bull; 1 error &bull; 2 warnings</span>
+  </div>
+
+  <div class="val-section">
+    <div class="val-shdr">
+      <span style="color:var(--green)">&#9989;</span>
+      <span class="val-aname">linkedin_single_image</span>
+      <span class="val-count">4 fields &bull; 0 issues</span>
+    </div>
+    <div class="val-row" style="animation-delay:0.04s"><span class="val-ico">&#9989;</span><span class="val-field">headline</span><span class="val-msg">28 chars &#8212; within limit</span><span class="vbadge vb-ok">OK</span></div>
+    <div class="val-row" style="animation-delay:0.09s"><span class="val-ico">&#9989;</span><span class="val-field">body_copy</span><span class="val-msg">42 chars &#8212; within limit</span><span class="vbadge vb-ok">OK</span></div>
+    <div class="val-row" style="animation-delay:0.14s"><span class="val-ico">&#9989;</span><span class="val-field">cta_text</span><span class="val-msg">11 chars &#8212; within limit</span><span class="vbadge vb-ok">OK</span></div>
+    <div class="val-row" style="animation-delay:0.19s"><span class="val-ico">&#9989;</span><span class="val-field">hero_image</span><span class="val-msg">summer_hero_1200x628.jpg &#8212; found, dimensions match (1200&#215;628)</span><span class="vbadge vb-ok">OK</span></div>
+  </div>
+
+  <div class="val-section">
+    <div class="val-shdr">
+      <span style="color:var(--red)">&#10060;</span>
+      <span class="val-aname">google_rsa</span>
+      <span class="val-count">4 fields &bull; 1 error</span>
+    </div>
+    <div class="val-row" style="animation-delay:0.24s"><span class="val-ico">&#10060;</span><span class="val-field">headline_1</span><span class="val-msg">33 chars &#8212; Google RSA headline limit is 30</span><span class="vbadge vb-err">OVERFLOW</span></div>
+    <div class="val-row" style="animation-delay:0.29s"><span class="val-ico">&#9989;</span><span class="val-field">headline_2</span><span class="val-msg">22 chars &#8212; within limit</span><span class="vbadge vb-ok">OK</span></div>
+    <div class="val-row" style="animation-delay:0.34s"><span class="val-ico">&#9989;</span><span class="val-field">headline_3</span><span class="val-msg">29 chars &#8212; within limit</span><span class="vbadge vb-ok">OK</span></div>
+    <div class="val-row" style="animation-delay:0.39s"><span class="val-ico">&#9989;</span><span class="val-field">description_1</span><span class="val-msg">38 chars &#8212; within limit (90)</span><span class="vbadge vb-ok">OK</span></div>
+  </div>
+
+  <div class="val-section">
+    <div class="val-shdr">
+      <span style="color:var(--orange)">&#9888;&#65039;</span>
+      <span class="val-aname">display_300x250</span>
+      <span class="val-count">4 fields &bull; 1 warning</span>
+    </div>
+    <div class="val-row" style="animation-delay:0.44s"><span class="val-ico">&#9989;</span><span class="val-field">headline</span><span class="val-msg">7 chars &#8212; within limit</span><span class="vbadge vb-ok">OK</span></div>
+    <div class="val-row" style="animation-delay:0.49s"><span class="val-ico">&#9989;</span><span class="val-field">sub_headline</span><span class="val-msg">16 chars &#8212; within limit</span><span class="vbadge vb-ok">OK</span></div>
+    <div class="val-row" style="animation-delay:0.54s"><span class="val-ico">&#9989;</span><span class="val-field">cta_text</span><span class="val-msg">11 chars &#8212; within limit</span><span class="vbadge vb-ok">OK</span></div>
+    <div class="val-row" style="animation-delay:0.59s"><span class="val-ico">&#9888;&#65039;</span><span class="val-field">hero_image</span><span class="val-msg">summer_display_300.jpg &#8212; not found in /assets folder</span><span class="vbadge vb-warn">MISSING</span></div>
+  </div>
+
+  <div class="val-section">
+    <div class="val-shdr">
+      <span style="color:var(--orange)">&#9888;&#65039;</span>
+      <span class="val-aname">landing_page_hero</span>
+      <span class="val-count">3 fields &bull; 1 warning</span>
+    </div>
+    <div class="val-row" style="animation-delay:0.64s"><span class="val-ico">&#9989;</span><span class="val-field">headline</span><span class="val-msg">33 chars &#8212; within limit</span><span class="vbadge vb-ok">OK</span></div>
+    <div class="val-row" style="animation-delay:0.69s"><span class="val-ico">&#9989;</span><span class="val-field">cta_primary</span><span class="val-msg">16 chars &#8212; within limit</span><span class="vbadge vb-ok">OK</span></div>
+    <div class="val-row" style="animation-delay:0.74s"><span class="val-ico">&#9888;&#65039;</span><span class="val-field">background_image</span><span class="val-msg">Provided 2560&#215;1440 &#8212; template expects 1440&#215;900. Auto-crop applied (center-fit).</span><span class="vbadge vb-warn">DIM MISMATCH</span></div>
+  </div>
+</div>
+
+<!-- TAB 4: EXPORT QUEUE -->
+<div id="tab-export" class="panel">
+  <div class="phdr">
+    <div>
+      <div class="ptitle">Export Queue</div>
+      <div class="psub">Named, organized frames ready for export &#8212; 9 ready, 2 warnings, 1 error</div>
+    </div>
+    <button class="run-btn" onclick="doExport()">&#128228; Export All Ready (9)</button>
+  </div>
+  <div class="exp-filters">
+    <button class="efchip active" onclick="filterExp('all',this)">All (12)</button>
+    <button class="efchip" onclick="filterExp('ok',this)">&#9989; Ready (9)</button>
+    <button class="efchip" onclick="filterExp('warn',this)">&#9888;&#65039; Warning (2)</button>
+    <button class="efchip" onclick="filterExp('err',this)">&#10060; Error (1)</button>
+  </div>
+  <table class="etable">
+    <thead>
+      <tr>
+        <th>Frame Name</th>
+        <th>Format</th>
+        <th>Dimensions</th>
+        <th>Storyline</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody id="expTbody"></tbody>
+  </table>
+  <button class="exp-all-btn" id="expAllBtn" onclick="doExport()">&#128228; Export All Ready Frames (9)</button>
+</div>
+
+</main>
+
+<footer>Built with Figma Plugin API &bull; TypeScript &bull; JSON Automation &nbsp;&#8212;&nbsp; Portfolio Demo &nbsp;&#8212;&nbsp; AI Automation Specialist</footer>
+
+<script>
+// TAB SWITCHING
+function showTab(name, btn) {
+  document.querySelectorAll(".panel").forEach(function(p) { p.classList.remove("active"); });
+  document.querySelectorAll(".tab-btn").forEach(function(b) { b.classList.remove("active"); });
+  document.getElementById("tab-" + name).classList.add("active");
+  btn.classList.add("active");
+}
+
+// PIPELINE LOG LINES
+var logLines = [
+  {c:"ll-dim",  t:"[00:00.0] Parsing JSON payload (campaign: Summer Sale 2026)..."},
+  {c:"ll-norm", t:"[00:00.1] Found 4 asset types: linkedin_single_image, google_rsa, display_300x250, landing_page_hero"},
+  {c:"ll-dim",  t:"[00:00.2] ─── linkedin_single_image ───"},
+  {c:"ll-norm", t:"[00:00.3] Loading template: LinkedIn_Single_Image_v3 — OK"},
+  {c:"ll-norm", t:'[00:00.4]   → headline (28 chars) → TextLayer "ad_headline" ✔'},
+  {c:"ll-norm", t:'[00:00.5]   → body_copy (42 chars) → TextLayer "ad_body" ✔'},
+  {c:"ll-norm", t:'[00:00.6]   → cta_text → ComponentProp "button_label" ✔'},
+  {c:"ll-norm", t:'[00:00.7]   → hero_image → ImageFill "hero_bg" ✔ (1200×628, matched)'},
+  {c:"ll-ok",   t:"[00:00.8] ✅ Frame generated: LinkedIn_Summer-Sale_1200x628"},
+  {c:"ll-dim",  t:"[00:00.9] ─── google_rsa ───"},
+  {c:"ll-norm", t:"[00:01.0] Loading template: Google_RSA_v2 — OK"},
+  {c:"ll-err",  t:'[00:01.1]   → headline_1 (33 chars) → TextLayer "rsa_h1" ⚠ OVERFLOW — limit 30'},
+  {c:"ll-norm", t:'[00:01.2]   → headline_2, headline_3 → TextLayers ✔'},
+  {c:"ll-norm", t:'[00:01.3]   → description_1 → TextLayer ✔'},
+  {c:"ll-warn", t:"[00:01.4] ⚠ Frame generated with 1 error: Google-RSA_Summer-Sale"},
+  {c:"ll-dim",  t:"[00:01.5] ─── display_300x250 ───"},
+  {c:"ll-norm", t:"[00:01.6] Loading template: Display_300x250_v4 — OK"},
+  {c:"ll-norm", t:'[00:01.7]   → headline, sub_headline, cta_text → TextLayers ✔'},
+  {c:"ll-err",  t:'[00:01.8]   → hero_image: "summer_display_300.jpg" NOT FOUND in /assets'},
+  {c:"ll-warn", t:"[00:01.9] ⚠ Frame generated with 1 warning: Display_300x250_Summer-Sale"},
+  {c:"ll-dim",  t:"[00:02.0] ─── landing_page_hero ───"},
+  {c:"ll-norm", t:"[00:02.1] Loading template: Landing_Page_Hero_v2 — OK"},
+  {c:"ll-norm", t:'[00:02.2]   → headline, cta_primary → TextLayers ✔'},
+  {c:"ll-warn", t:'[00:02.3]   → background_image: 2560×1440 provided → expects 1440×900 — auto-crop applied'},
+  {c:"ll-warn", t:"[00:02.4] ⚠ Frame generated with 1 warning: LandingPage-Hero_Summer-Sale"},
+  {c:"ll-dim",  t:"[00:02.5] ─────────────────────────────────────"},
+  {c:"ll-ok",   t:"[00:02.6] Pipeline complete. 4 frames generated. 1 error, 2 warnings. Elapsed: 2.6s"}
+];
+
+var frameCards = [
+  {icon:"&#128188;", name:"LinkedIn_Summer-Sale_1200x628",    dims:"1200 × 628",    sc:"fs-ok",   st:"✅ Ready for export"},
+  {icon:"&#128269;", name:"Google-RSA_Summer-Sale",           dims:"RSA — Responsive", sc:"fs-err",  st:"❌ 1 overflow error"},
+  {icon:"&#128247;", name:"Display_300x250_Summer-Sale",      dims:"300 × 250",     sc:"fs-warn", st:"⚠️ Missing image asset"},
+  {icon:"&#128187;", name:"LandingPage-Hero_Summer-Sale",     dims:"1440 × 900",    sc:"fs-warn", st:"⚠️ Dimension mismatch (auto-cropped)"}
+];
+
+var pipeRunning = false;
+
+function runPipeline() {
+  if (pipeRunning) return;
+  pipeRunning = true;
+  var btn = document.getElementById("runBtn");
+  btn.disabled = true;
+  btn.textContent = "Running...";
+  var logEl = document.getElementById("logOutput");
+  var framesEl = document.getElementById("framesRow");
+  logEl.innerHTML = "";
+  framesEl.style.display = "none";
+  framesEl.innerHTML = "";
+  var i = 0;
+  function step() {
+    if (i >= logLines.length) {
+      setTimeout(showFrameCards, 350);
+      btn.disabled = false;
+      btn.textContent = "▶ Run Again";
+      pipeRunning = false;
+      return;
+    }
+    var d = document.createElement("div");
+    d.className = "ll " + logLines[i].c;
+    d.textContent = logLines[i].t;
+    logEl.appendChild(d);
+    logEl.scrollTop = logEl.scrollHeight;
+    i++;
+    setTimeout(step, 120);
+  }
+  step();
+}
+
+function showFrameCards() {
+  var fr = document.getElementById("framesRow");
+  fr.style.display = "grid";
+  frameCards.forEach(function(card, idx) {
+    var d = document.createElement("div");
+    d.className = "fcard";
+    d.style.animationDelay = (idx * 0.1) + "s";
+    d.innerHTML = "<div class='fcard-icon'>" + card.icon + "</div><div class='fcard-name'>" + card.name + "</div><div class='fcard-dims'>" + card.dims + "</div><div class='fcard-status " + card.sc + "'>" + card.st + "</div>";
+    fr.appendChild(d);
+  });
+}
+
+// VARIANT GRID
+var varRunning = false;
+var varDone = 0;
+var varWarn = 0;
+var warnIdxs = [3, 6, 9];
+
+function generateVariants() {
+  if (varRunning) return;
+  varRunning = true;
+  var btn = document.getElementById("varBtn");
+  btn.disabled = true;
+  btn.textContent = "Generating...";
+  varDone = 0; varWarn = 0;
+  document.getElementById("vDone").textContent = "0";
+  document.getElementById("vWarn").textContent = "0";
+  for (var k = 0; k < 12; k++) {
+    var c = document.getElementById("vc-" + k);
+    c.className = "vg-cell vc-pend";
+    var p = document.getElementById("vp-" + k);
+    p.className = "vpill vp-pend";
+    p.textContent = "Pending";
+  }
+  var j = 0;
+  function stepCell() {
+    if (j >= 12) {
+      btn.disabled = false;
+      btn.textContent = "⚡ Regenerate";
+      varRunning = false;
+      return;
+    }
+    var cell = document.getElementById("vc-" + j);
+    var pill = document.getElementById("vp-" + j);
+    cell.className = "vg-cell vc-gen";
+    pill.className = "vpill vp-gen";
+    pill.textContent = "Generating...";
+    var idx = j;
+    setTimeout(function() {
+      var c2 = document.getElementById("vc-" + idx);
+      var p2 = document.getElementById("vp-" + idx);
+      var isWarn = warnIdxs.indexOf(idx) !== -1;
+      if (isWarn) {
+        c2.className = "vg-cell vc-wdone";
+        p2.className = "vpill vp-wdone";
+        p2.textContent = "⚠️ Done (1 warning)";
+        varWarn++;
+        document.getElementById("vWarn").textContent = varWarn;
+      } else {
+        c2.className = "vg-cell vc-done";
+        p2.className = "vpill vp-done";
+        p2.textContent = "✅ Ready";
+      }
+      varDone++;
+      document.getElementById("vDone").textContent = varDone;
+      stepCell();
+    }, 230);
+    j++;
+  }
+  stepCell();
+}
+
+// EXPORT TABLE
+var expData = [
+  {name:"LinkedIn_Discount-Urgency_1200x628",      fmt:"LinkedIn Single",  dims:"1200×628",  story:"Discount Urgency", s:"ok"},
+  {name:"LinkedIn_Social-Proof_1200x628",           fmt:"LinkedIn Single",  dims:"1200×628",  story:"Social Proof",     s:"ok"},
+  {name:"LinkedIn_Feature-Focus_1200x628",          fmt:"LinkedIn Single",  dims:"1200×628",  story:"Feature Focus",    s:"ok"},
+  {name:"GoogleRSA_Discount-Urgency",               fmt:"Google RSA",       dims:"Responsive",     story:"Discount Urgency", s:"err"},
+  {name:"GoogleRSA_Social-Proof",                   fmt:"Google RSA",       dims:"Responsive",     story:"Social Proof",     s:"ok"},
+  {name:"GoogleRSA_Feature-Focus",                  fmt:"Google RSA",       dims:"Responsive",     story:"Feature Focus",    s:"ok"},
+  {name:"Display_300x250_Discount-Urgency",         fmt:"Display 300×250", dims:"300×250", story:"Discount Urgency", s:"warn"},
+  {name:"Display_300x250_Social-Proof",             fmt:"Display 300×250", dims:"300×250", story:"Social Proof",     s:"ok"},
+  {name:"Display_300x250_Feature-Focus",            fmt:"Display 300×250", dims:"300×250", story:"Feature Focus",    s:"ok"},
+  {name:"LandingHero_Discount-Urgency_1440x900",    fmt:"Landing Page Hero",dims:"1440×900",  story:"Discount Urgency", s:"warn"},
+  {name:"LandingHero_Social-Proof_1440x900",        fmt:"Landing Page Hero",dims:"1440×900",  story:"Social Proof",     s:"ok"},
+  {name:"LandingHero_Feature-Focus_1440x900",       fmt:"Landing Page Hero",dims:"1440×900",  story:"Feature Focus",    s:"ok"}
+];
+
+var curFilter = "all";
+
+function filterExp(f, btn) {
+  curFilter = f;
+  document.querySelectorAll(".efchip").forEach(function(c) { c.classList.remove("active"); });
+  btn.classList.add("active");
+  renderExp();
+}
+
+function renderExp() {
+  var filtered = expData.filter(function(r) {
+    if (curFilter === "all") return true;
+    return r.s === curFilter;
+  });
+  var tbody = document.getElementById("expTbody");
+  tbody.innerHTML = filtered.map(function(r) {
+    var badge = r.s === "ok"
+      ? "<span class='vbadge vb-ok'>✅ Ready</span>"
+      : r.s === "warn"
+      ? "<span class='vbadge vb-warn'>⚠️ Warning</span>"
+      : "<span class='vbadge vb-err'>❌ Error</span>";
+    return "<tr><td class='ename'>" + r.name + "</td><td>" + r.fmt + "</td><td>" + r.dims + "</td><td>" + r.story + "</td><td>" + badge + "</td></tr>";
+  }).join("");
+}
+
+function doExport() {
+  var btn = document.getElementById("expAllBtn");
+  var orig = btn.textContent;
+  btn.textContent = "Exporting... 0/9";
+  var n = 0;
+  var iv = setInterval(function() {
+    n++;
+    if (n <= 9) {
+      btn.textContent = "Exporting... " + n + "/9";
+    } else {
+      clearInterval(iv);
+      btn.textContent = "✅ Export complete — 9 frames";
+      btn.style.background = "var(--green)";
+      setTimeout(function() { btn.textContent = orig; btn.style.background = ""; }, 2600);
+    }
+  }, 175);
+}
+
+renderExp();
+</script>
+</body>
+</html>
